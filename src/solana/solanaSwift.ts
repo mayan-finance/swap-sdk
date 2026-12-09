@@ -7,7 +7,7 @@ import {
 	TransactionInstruction, AddressLookupTableAccount, ComputeBudgetProgram
 } from '@solana/web3.js';
 import { blob, struct, u16, u8 } from '@solana/buffer-layout';
-import { Quote, SwapMessageV0Params } from '../types';
+import { GetSolanaSwapParams, Quote, SolanaClientSwap, SwapMessageV0Params } from '../types';
 import {
 	hexToUint8Array,
 	nativeAddressToHexString,
@@ -313,18 +313,21 @@ function createSwiftInitInstruction(
 export async function createSwiftFromSolanaInstructions(
 	quote: Quote, swapperAddress: string, destinationAddress: string,
 	referrerAddress: string | null | undefined,
-	connection: Connection, options: {
+	connection?: Connection | null, options: {
 		allowSwapperOffCurve?: boolean,
 		separateSwapTx?: boolean,
     skipProxyMayanInstructions?: boolean,
 		customPayload?: Buffer | Uint8Array | null,
 		apiKey?: string,
 		swiftRefundAddress?: string | null,
+		fetchSwapSolana?: (params: GetSolanaSwapParams) => Promise<SolanaClientSwap>,
+		skipLookupTableFetch?: boolean,
 	} = {},
 ): Promise<{
 	instructions: TransactionInstruction[],
 	signers: Keypair[],
 	lookupTables: AddressLookupTableAccount[],
+	addressLookupTableAddresses: string[],
 	swapMessageV0Params: SwapMessageV0Params | null,
 }> {
 
@@ -468,7 +471,7 @@ export async function createSwiftFromSolanaInstructions(
 		if (!quote.minMiddleAmount) {
 			throw new Error('Missing min middle amount for swap');
 		}
-		const clientSwapRaw = await getSwapSolana({
+		const clientSwapRaw = await (options?.fetchSwapSolana ?? getSwapSolana)({
 			minMiddleAmount: quote.minMiddleAmount,
 			middleToken: quote.swiftInputContract,
 			userWallet: swapperAddress,
@@ -491,6 +494,9 @@ export async function createSwiftFromSolanaInstructions(
 		}
 		const clientSwap = decentralizeClientSwapInstructions(clientSwapRaw, connection, relayer);
 		if (options?.separateSwapTx && clientSwapRaw.maxAccountsFilled) {
+			if (!connection) {
+				throw new Error('Connection is required when separateSwapTx is enabled');
+			}
 			validateJupSwap(clientSwap, tmpSwapTokenAccount.publicKey, trader);
 			createSwapTpmTokenAccountInstructions = await createInitializeRandomTokenAccountInstructions(
 				connection,
@@ -562,11 +568,17 @@ export async function createSwiftFromSolanaInstructions(
 		)));
 	}
 
-	const totalLookupTables = await getAddressLookupTableAccounts(_lookupTablesAddress.concat(_swapAddressLookupTables), connection);
-	lookupTables = totalLookupTables.slice(0, _lookupTablesAddress.length);
+	const addressLookupTableAddresses = Array.from(new Set(_lookupTablesAddress));
+	let swapLookupTables: AddressLookupTableAccount[] = [];
+	if (connection && !options?.skipLookupTableFetch) {
+		const totalLookupTables = await getAddressLookupTableAccounts(_lookupTablesAddress.concat(_swapAddressLookupTables), connection);
+		lookupTables = totalLookupTables.slice(0, _lookupTablesAddress.length);
+		if (swapInstructions.length > 0) {
+			swapLookupTables = totalLookupTables.slice(_lookupTablesAddress.length);
+		}
+	}
 
 	if (swapInstructions.length > 0) {
-		const swapLookupTables = totalLookupTables.slice(_lookupTablesAddress.length);
 		swapMessageV0Params = {
 			messageV0: {
 				payerKey: relayer,
@@ -582,7 +594,7 @@ export async function createSwiftFromSolanaInstructions(
     throw new Error('Quote mutation is not allowed');
   }
 
-	return { instructions, signers: [], lookupTables, swapMessageV0Params };
+	return { instructions, signers: [], lookupTables, addressLookupTableAddresses, swapMessageV0Params };
 }
 
 

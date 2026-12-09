@@ -19,12 +19,13 @@ export async function createHyperCoreDepositFromSolanaInstructions(
 	swapperAddress: string,
 	destinationAddress: string,
 	referrerAddress: string | null | undefined,
-	connection: Connection,
+	connection?: Connection | null,
 	options: SolanaBridgeOptions = {}
 ): Promise<{
 	instructions: TransactionInstruction[];
 	signers: Keypair[];
 	lookupTables: AddressLookupTableAccount[];
+	addressLookupTableAddresses: string[];
 	swapMessageV0Params: SwapMessageV0Params | null;
 }> {
 	if (quote.toToken.name !== 'USDC (perps)' && quote.toToken.name !== 'USDC (spot)') {

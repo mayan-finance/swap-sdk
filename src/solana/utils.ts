@@ -467,7 +467,7 @@ type SolanaClientSwapInstructions = {
 
 export function decentralizeClientSwapInstructions(
 	params: SolanaClientSwap,
-	connection: Connection,
+	connection?: Connection | null,
 	relayer?: PublicKey
 ): SolanaClientSwapInstructions {
 	const swapInstruction = deserializeInstructionInfo(params.swapInstruction);

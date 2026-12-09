@@ -193,12 +193,19 @@ export function generateFetchQuoteUrlAndBody(
 		}
 		slippageBps = params.slippage * 100;
 	}
-	const wireSolanaBridgeOptions = quoteOptions.solanaBridgeOptions ? {
-		...quoteOptions.solanaBridgeOptions,
-		customPayload: quoteOptions.solanaBridgeOptions.customPayload
-			? Buffer.from(quoteOptions.solanaBridgeOptions.customPayload).toString('hex')
-			: undefined,
-	} : undefined;
+	const wireSolanaBridgeOptions = quoteOptions.solanaBridgeOptions ? (() => {
+		const {
+			fetchSwapSolana: _fetchSwapSolana,
+			skipLookupTableFetch: _skipLookupTableFetch,
+			...rest
+		} = quoteOptions.solanaBridgeOptions as Record<string, any>;
+		return {
+			...rest,
+			customPayload: rest.customPayload
+				? Buffer.from(rest.customPayload).toString('hex')
+				: undefined,
+		};
+	})() : undefined;
 	const _quoteOptions: QuoteOptions = {
 		wormhole: quoteOptions.wormhole !== false, // default to true
 		swift: quoteOptions.swift !== false, // default to true
@@ -276,7 +283,7 @@ export async function fetchQuote(params: QuoteParams, quoteOptions: QuoteOptions
 	onlyDirect: false,
 }): Promise<Quote[]> {
 	const { url, body } = generateFetchQuoteUrlAndBody(params, quoteOptions);
-	const res = await fetch(url, {
+	const res = await (quoteOptions.fetch ?? fetch)(url, {
 		method: 'POST',
 		headers: {
 			'Content-Type': 'application/json',
@@ -329,12 +336,15 @@ export async function getSuggestedRelayer(apiKey?: string): Promise<string> {
 }
 
 
-export async function getSwapSolana(params : GetSolanaSwapParams): Promise<SolanaClientSwap> {
+export async function getSwapSolana(
+	params: GetSolanaSwapParams,
+	options?: { fetch?: QuoteOptions['fetch'] },
+): Promise<SolanaClientSwap> {
 	const query = toQueryString({
 		...params,
 		sdkVersion: getSdkVersion(),
 	});
-	const res = await fetch(`${addresses.PRICE_URL}/get-swap/solana?${query}`, {
+	const res = await (options?.fetch ?? fetch)(`${addresses.PRICE_URL}/get-swap/solana?${query}`, {
 		method: 'GET',
 		redirect: 'follow',
 	});
