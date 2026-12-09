@@ -222,10 +222,14 @@ export type QuoteOptions = {
 		instructions: InstructionInfo[],
 		lookupTables?: string[],
 	},
-	solanaBridgeOptions?: Omit<SolanaBridgeOptions, 'apiKey' | 'separateSwapTx' | 'usdcPermitSignature' | 'allowSwapperOffCurve'>,
+	solanaBridgeOptions?: Omit<
+		SolanaBridgeOptions,
+		'apiKey' | 'separateSwapTx' | 'usdcPermitSignature' | 'allowSwapperOffCurve' | 'fetchSwapSolana' | 'skipLookupTableFetch'
+	>,
 	mpsDeposit?: boolean,
 	mpsUserId?: string,
 	referrers?: ChainReferrers,
+	fetch?: typeof fetch,
 };
 
 export type SolanaTransactionSigner = {
@@ -467,6 +471,8 @@ export type SolanaBridgeOptions = {
 	apiKey?: string;
 	refundAddress?: string | null;
 	swiftRefundAddress?: string | null;
+	fetchSwapSolana?: (params: GetSolanaSwapParams) => Promise<SolanaClientSwap>;
+	skipLookupTableFetch?: boolean;
 }
 
 export type EstimateGasEvmParams = {
