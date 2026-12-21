@@ -7,12 +7,13 @@ export default defineConfig((options) => {
 	if (options.minify) format.push('iife')
 
 	return {
-		entry: ['src/index.ts'],
+		// The optional Kit entry is for module consumers, not the browser IIFE.
+		entry: options.minify ? ['src/index.ts'] : ['src/index.ts', 'src/kit.ts'],
 		splitting: false,
 		sourcemap: false,
 		clean: false,
 		outDir: 'dist',
-		dts: options.minify,
+		dts: options.minify || { entry: 'src/kit.ts' },
 		format,
 		outExtension: options.minify ? ({ format }) => {
 			return {

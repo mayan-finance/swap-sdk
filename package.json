@@ -53,6 +53,11 @@
       "require": "./dist/index.js",
       "import": "./dist/index.mjs",
       "types": "./dist/index.d.ts"
+    },
+    "./kit": {
+      "types": "./dist/kit.d.ts",
+      "require": "./dist/kit.js",
+      "import": "./dist/kit.mjs"
     }
   },
   "files": [
@@ -68,7 +73,16 @@
     "prepack": "npm run build",
     "release": "npm run prepack && npx np --no-tests"
   },
+  "peerDependencies": {
+    "@solana/kit": "^8.7.0"
+  },
+  "peerDependenciesMeta": {
+    "@solana/kit": {
+      "optional": true
+    }
+  },
   "devDependencies": {
+    "@solana/kit": "^8.7.0",
     "prettier": "^2.6.2",
     "tsup": "^6.7.0",
     "typescript": "^5.8.3"
