@@ -49,6 +49,11 @@
     "mayanfinance"
   ],
   "exports": {
+    "./swapV1": {
+      "types": "./dist/swapV1.d.ts",
+      "require": "./dist/swapV1.js",
+      "import": "./dist/swapV1.mjs"
+    },
     ".": {
       "require": "./dist/index.js",
       "import": "./dist/index.mjs",
@@ -61,14 +66,23 @@
     "README.md"
   ],
   "scripts": {
-    "build": "tsup --clean && tsup --minify",
+    "build": "tsup --clean && tsup --minify && tsup src/solana/swapV1.ts --no-config --format cjs,esm --dts",
     "watch": "tsup --watch",
     "lint": "prettier src -c",
     "format": "prettier src --write",
     "prepack": "npm run build",
     "release": "npm run prepack && npx np --no-tests"
   },
+  "peerDependencies": {
+    "@solana/kit": "^8.7.0"
+  },
+  "peerDependenciesMeta": {
+    "@solana/kit": {
+      "optional": true
+    }
+  },
   "devDependencies": {
+    "@solana/kit": "^8.7.0",
     "prettier": "^2.6.2",
     "tsup": "^6.7.0",
     "typescript": "^5.8.3"
