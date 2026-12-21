@@ -48,6 +48,11 @@
     "mayan",
     "mayanfinance"
   ],
+  "typesVersions": {
+    "*": {
+      "swapV1": ["dist/swapV1.d.ts"]
+    }
+  },
   "exports": {
     "./swapV1": {
       "types": "./dist/swapV1.d.ts",
