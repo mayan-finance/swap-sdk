@@ -103,7 +103,10 @@ export function getAmountOfFractionalAmount(
 		throw new Error('getAmountOfFractionalAmount: decimals is not a number');
 	}
 	const cutFactor = Math.min(8, Number(decimals));
-	const numStr = Number(amount).toFixed(cutFactor + 1);
+	// Plain decimal strings are truncated as text: a double only holds about 16 digits
+	const numStr = typeof amount === 'string' && /^-?\d+(\.\d+)?$/.test(amount)
+		? amount
+		: Number(amount).toFixed(cutFactor + 1);
 	const reg = new RegExp(`^-?\\d+(?:\\.\\d{0,${cutFactor}})?`);
 	const matchResult = numStr.match(reg);
 	if (!matchResult) {
